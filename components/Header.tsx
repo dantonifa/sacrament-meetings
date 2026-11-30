@@ -1,8 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import NavLinks from "./NavLinks";
+import { SignOutButton } from "./sign-out-button";
 
-export default function Header() {
+type HeaderProps = {
+  isAuthenticated?: boolean;
+};
+
+export default function Header({ isAuthenticated = false }: HeaderProps) {
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -21,7 +27,20 @@ export default function Header() {
             <p className="text-xs text-blue-200">{currentDate}</p>
           )}
         </div>
-        <NavLinks />
+
+        <div className="flex flex-wrap items-center gap-3">
+          <NavLinks />
+          {isAuthenticated ? (
+            <SignOutButton />
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-md bg-blue-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              Sign In
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

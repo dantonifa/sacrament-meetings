@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
+import { auth, signIn } from "@/auth";
 import {
   createMeeting as createMeetingDb,
   updateMeeting as updateMeetingDb,
@@ -47,6 +49,37 @@ const MeetingFormSchema = z.object({
   speakersJson: z.string().optional(),
   closingHymnJson: z.string().optional(),
 });
+
+async function requireBishopricSession() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error("Unauthorized: Bishopric sign-in is required.");
+  }
+  return session;
+}
+
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData,
+) {
+  try {
+    await signIn("credentials", {
+      email: formData.get("email"),
+      password: formData.get("password"),
+      redirectTo: "/meetings",
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case "CredentialsSignin":
+          return "Invalid bishopric email or password.";
+        default:
+          return "Something went wrong while signing in.";
+      }
+    }
+    throw error;
+  }
+}
 
 function parseJsonField<T>(raw: string | null | undefined, fallback: T): T {
   if (typeof raw !== "string" || !raw.trim()) return fallback;
@@ -97,6 +130,8 @@ export async function createMeeting(
   _prevState: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
+  await requireBishopricSession();
+
   const rawFields = {
     date: formData.get("date"),
     meetingType: formData.get("meetingType"),
@@ -141,6 +176,8 @@ export async function updateMeeting(
   _prevState: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
+  await requireBishopricSession();
+
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) {
     throw new Error("Invalid meeting ID.");
@@ -187,6 +224,8 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(id: number): Promise<void> {
+  await requireBishopricSession();
+
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) {
     throw new Error("Invalid meeting ID.");
