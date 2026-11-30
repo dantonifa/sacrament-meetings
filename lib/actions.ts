@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
-import { auth, signIn } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
 import {
   createMeeting as createMeetingDb,
   updateMeeting as updateMeetingDb,
@@ -80,7 +80,9 @@ export async function authenticate(
     throw error;
   }
 }
-
+export async function signOutAction() {
+  await signOut({ redirectTo: "/" });
+}
 function parseJsonField<T>(raw: string | null | undefined, fallback: T): T {
   if (typeof raw !== "string" || !raw.trim()) return fallback;
   try {
